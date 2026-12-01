@@ -117,19 +117,6 @@ func NewSplunkLogger(name string, info SplunkConnectionInfo, l LevelInfo) (Sende
 // http.Client to the splunk instance, but is otherwise identical to
 // NewSplunkLogger.
 func NewSplunkLoggerWithClient(name string, info SplunkConnectionInfo, l LevelInfo, client *http.Client) (Sender, error) {
-	s, err := buildSplunkLogger(name, info, l)
-	if err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	if err := s.client.Create(client, info); err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	return s, nil
-}
-
-func buildSplunkLogger(name string, info SplunkConnectionInfo, l LevelInfo) (*splunkLogger, error) {
 	s := &splunkLogger{
 		info:   info,
 		client: &splunkClientImpl{},
@@ -145,6 +132,11 @@ func buildSplunkLogger(name string, info SplunkConnectionInfo, l LevelInfo) (*sp
 	if err := s.SetLevel(l); err != nil {
 		return nil, errors.WithStack(err)
 	}
+
+	if err := s.client.Create(client, info); err != nil {
+		return nil, errors.WithStack(err)
+	}
+
 	return s, nil
 }
 
