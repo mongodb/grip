@@ -1,12 +1,16 @@
 package send
 
 import (
+	"io"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/mongodb/grip/level"
 	"github.com/mongodb/grip/message"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
 )
 
@@ -170,4 +174,27 @@ func (s *SplunkSuite) TestBatchSendMethodWithEror() {
 	s.sender.Send(s.T().Context(), g)
 	s.Equal(mock.numSent, 2)
 	s.Equal(mock.httpSent, 1)
+}
+
+type recordingRoundTripper struct {
+	requests int
+}
+
+func (rt *recordingRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	rt.requests++
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Body:       io.NopCloser(strings.NewReader(`{"text":"Success","code":0}`)),
+		Request:    req,
+	}, nil
+}
+
+func TestNewSplunkLoggerWithClientSendsThroughGivenClient(t *testing.T) {
+	rt := &recordingRoundTripper{}
+	info := SplunkConnectionInfo{ServerURL: "http://splunk.example.com", Token: "token"}
+	sender, err := NewSplunkLoggerWithClient("name", info, LevelInfo{level.Debug, level.Info}, &http.Client{Transport: rt})
+	require.NoError(t, err)
+
+	sender.Send(t.Context(), message.NewDefaultMessage(level.Alert, "hello"))
+	assert.Equal(t, 1, rt.requests)
 }

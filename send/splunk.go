@@ -110,35 +110,13 @@ func NewSplunkLogger(name string, info SplunkConnectionInfo, l LevelInfo) (Sende
 		Timeout: 5 * time.Second,
 	})
 
-	s, err := buildSplunkLogger(name, client, info, l)
-	if err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	if err := s.client.Create(client, info); err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	return s, nil
+	return NewSplunkLoggerWithClient(name, info, l, client)
 }
 
 // NewSplunkLoggerWithClient makes it possible to pass an existing
 // http.Client to the splunk instance, but is otherwise identical to
 // NewSplunkLogger.
 func NewSplunkLoggerWithClient(name string, info SplunkConnectionInfo, l LevelInfo, client *http.Client) (Sender, error) {
-	s, err := buildSplunkLogger(name, client, info, l)
-	if err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	if err := s.client.Create(client, info); err != nil {
-		return nil, errors.WithStack(err)
-	}
-
-	return s, nil
-}
-
-func buildSplunkLogger(name string, client *http.Client, info SplunkConnectionInfo, l LevelInfo) (*splunkLogger, error) {
 	s := &splunkLogger{
 		info:   info,
 		client: &splunkClientImpl{},
@@ -154,6 +132,11 @@ func buildSplunkLogger(name string, client *http.Client, info SplunkConnectionIn
 	if err := s.SetLevel(l); err != nil {
 		return nil, errors.WithStack(err)
 	}
+
+	if err := s.client.Create(client, info); err != nil {
+		return nil, errors.WithStack(err)
+	}
+
 	return s, nil
 }
 
